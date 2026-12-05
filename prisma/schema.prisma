@@ -1,0 +1,348 @@
+// Prisma Schema for CloudOptimize
+// Database: PostgreSQL Relational Schema with Full Model Relationships
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// Enumerations
+// ==========================================
+
+enum Role {
+  ADMIN
+  MANAGER
+  USER
+  VIEWER
+}
+
+enum VMStatus {
+  RUNNING
+  STOPPED
+  WARNING
+  CRITICAL
+}
+
+enum VMPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RecommendationType {
+  DOWNSIZE_VM
+  REDUCE_RAM
+  STOP_IDLE
+  HIGH_COST
+  OPTIMIZE_STORAGE
+  SCALE_UP
+}
+
+enum RecommendationStatus {
+  PENDING
+  APPLIED
+  IGNORED
+}
+
+enum NotificationType {
+  VM_ALERT
+  COST_ALERT
+  OPTIMIZATION
+  SYSTEM
+  SECURITY
+}
+
+enum ReportType {
+  MONTHLY_COST
+  VM_UTILIZATION
+  OPTIMIZATION
+  SAVINGS
+  INFRASTRUCTURE_HEALTH
+}
+
+// ==========================================
+// 1. User Model
+// ==========================================
+
+model User {
+  id                  String               @id @default(uuid())
+  name                String
+  email               String               @unique
+  password            String
+  role                Role                 @default(USER)
+  organization        String               @default("CloudOptimize Enterprise")
+  status              String               @default("ACTIVE") // ACTIVE, DEACTIVATED
+  lastLogin           DateTime?
+  avatarUrl           String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  // Relationships
+  managedVMs          VM[]                 @relation("UserManagedVMs")
+  optimizationActions OptimizationAction[] @relation("UserExecutedActions")
+  activityLogs        ActivityLog[]        @relation("UserActivityLogs")
+  notifications       Notification[]       @relation("UserNotifications")
+  reports             Report[]             @relation("UserGeneratedReports")
+
+  @@map("users")
+}
+
+// ==========================================
+// 2. VM (Virtual Machine) Model
+// ==========================================
+
+model VM {
+  id                      String                        @id @default(uuid())
+  name                    String
+  provider                String                        // AWS, GCP, Azure, DigitalOcean
+  region                  String
+  operatingSystem         String                        @default("Ubuntu 22.04 LTS")
+  cpuCores                Int                           @default(4)
+  ramGB                   Int                           @default(16)
+  storageGB               Int                           @default(250)
+  cpuUsage                Float                         @default(45.0)
+  ramUsage                Float                         @default(50.0)
+  storageUsage            Float                         @default(35.0)
+  hourlyCost              Float                         @default(8.50)
+  status                  VMStatus                      @default(RUNNING)
+  priority                VMPriority                    @default(MEDIUM)
+  ipAddress               String                        @default("10.0.1.1")
+  uptime                  String                        @default("1 hr")
+  createdAt               DateTime                      @default(now())
+  updatedAt               DateTime                      @updatedAt
+
+  // Foreign Key to User (Manager / Owner)
+  userId                  String?
+  user                    User?                         @relation("UserManagedVMs", fields: [userId], references: [id], onDelete: SetNull)
+
+  // One-to-Many Relationships
+  metrics                 VMMetric[]
+  recommendations         OptimizationRecommendation[]
+  actions                 OptimizationAction[]
+  costRecords             CostRecord[]
+  activityLogs            ActivityLog[]
+  notifications           Notification[]
+  schedules               ResourceSchedule[]
+
+  @@index([provider, status])
+  @@index([priority])
+  @@map("vms")
+}
+
+// ==========================================
+// 3. VMMetric Model (Time-series utilization)
+// ==========================================
+
+model VMMetric {
+  id           String    @id @default(uuid())
+  vmId         String
+  vm           VM        @relation(fields: [vmId], references: [id], onDelete: Cascade)
+  cpuUsage     Float
+  ramUsage     Float
+  storageUsage Float
+  networkIn    Float     @default(100.0)
+  networkOut   Float     @default(200.0)
+  timestamp    DateTime  @default(now())
+
+  @@index([vmId, timestamp])
+  @@map("vm_metrics")
+}
+
+// ==========================================
+// 4. OptimizationRecommendation Model
+// ==========================================
+
+model OptimizationRecommendation {
+  id                      String                @id @default(uuid())
+  vmId                    String
+  vm                      VM                    @relation(fields: [vmId], references: [id], onDelete: Cascade)
+  type                    RecommendationType
+  category                String                // COST_SAVING, PERFORMANCE, IDLE_RESOURCES, HIGH_PRIORITY
+  priority                VMPriority            @default(MEDIUM)
+  currentCostMonthly      Float
+  recommendedCostMonthly  Float
+  potentialSavingsMonthly Float
+  currentConfig           String
+  recommendedConfig       String
+  reason                  String                @db.Text
+  status                  RecommendationStatus  @default(PENDING)
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+
+  // Relationship to applied actions
+  actions                 OptimizationAction[]
+
+  @@index([vmId, status])
+  @@map("optimization_recommendations")
+}
+
+// ==========================================
+// 5. OptimizationAction Model
+// ==========================================
+
+model OptimizationAction {
+  id               String                      @id @default(uuid())
+  vmId             String
+  vm               VM                          @relation(fields: [vmId], references: [id], onDelete: Cascade)
+  recommendationId String?
+  recommendation   OptimizationRecommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+  userId           String?
+  user             User?                       @relation("UserExecutedActions", fields: [userId], references: [id], onDelete: SetNull)
+  vmName           String
+  actionType       String                      // DOWNSCALE_CPU, REDUCE_MEMORY, TERMINATE_IDLE, RIGHTSIZE
+  previousConfig   String
+  newConfig        String
+  monthlySavings   Float
+  executedBy       String
+  executedAt       DateTime                    @default(now())
+
+  @@index([vmId])
+  @@index([userId])
+  @@map("optimization_actions")
+}
+
+// ==========================================
+// 6. CostRecord Model (Financial telemetry)
+// ==========================================
+
+model CostRecord {
+  id                 String   @id @default(uuid())
+  vmId               String
+  vm                 VM       @relation(fields: [vmId], references: [id], onDelete: Cascade)
+  vmName             String
+  provider           String
+  region             String
+  hourlyCost         Float
+  dailyCost          Float
+  monthlyCost        Float
+  activeHours        Float    @default(0.0)
+  chargedAmount      Float    @default(0.0)
+  status             String   @default("PENDING") // PENDING, BILLED, PAID, CANCELLED
+  billingPeriodStart DateTime @default(now())
+  billingPeriodEnd   DateTime @default(now())
+  recordedAt         DateTime @default(now())
+
+  @@index([vmId, recordedAt])
+  @@index([provider])
+  @@index([status])
+  @@map("cost_records")
+}
+
+// ==========================================
+// 7. ActivityLog Model (Audit trail)
+// ==========================================
+
+model ActivityLog {
+  id            String   @id @default(uuid())
+  vmId          String?
+  vm            VM?      @relation(fields: [vmId], references: [id], onDelete: SetNull)
+  userId        String?
+  userRef       User?    @relation("UserActivityLogs", fields: [userId], references: [id], onDelete: SetNull)
+  vmName        String
+  action        String   // VM Created, VM Updated, VM Started, VM Stopped, Rightsizing Applied, etc.
+  previousState String?
+  newState      String?
+  user          String
+  status        String   @default("SUCCESS") // SUCCESS, WARNING, FAILED, INFO
+  details       String?  @db.Text
+  timestamp     DateTime @default(now())
+
+  @@index([vmId])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("activity_logs")
+}
+
+// ==========================================
+// 8. ResourceSchedule Model (Off-hours auto shutdown/startup)
+// ==========================================
+
+model ResourceSchedule {
+  id                      String   @id @default(uuid())
+  vmId                    String
+  vm                      VM       @relation(fields: [vmId], references: [id], onDelete: Cascade)
+  vmName                  String
+  name                    String
+  scheduleType            String   @default("NIGHTLY_SHUTDOWN") // NIGHTLY_SHUTDOWN, WEEKEND_OFF, BUSINESS_HOURS_ONLY, CUSTOM
+  stopTime                String   // e.g. "19:00"
+  startTime               String   // e.g. "07:00"
+  daysOfWeek              String   // e.g. "MON,TUE,WED,THU,FRI"
+  timezone                String   @default("Asia/Kolkata")
+  status                  String   @default("ACTIVE") // ACTIVE, PAUSED
+  estimatedMonthlySavings Float    @default(0.0)
+  lastExecutedAt          DateTime?
+  nextRunAction           String?  // STOP, START
+  nextRunTime             DateTime?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@index([vmId])
+  @@index([status])
+  @@map("resource_schedules")
+}
+
+// ==========================================
+// 8. Notification Model (Alerting)
+// ==========================================
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String?
+  user      User?            @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  vmId      String?
+  vm        VM?              @relation(fields: [vmId], references: [id], onDelete: SetNull)
+  title     String
+  message   String           @db.Text
+  type      NotificationType @default(SYSTEM)
+  read      Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, read])
+  @@index([type])
+  @@map("notifications")
+}
+
+// ==========================================
+// 9. Report Model (Executive & FinOps exports)
+// ==========================================
+
+model Report {
+  id            String     @id @default(uuid())
+  userId        String?
+  user          User?      @relation("UserGeneratedReports", fields: [userId], references: [id], onDelete: SetNull)
+  title         String
+  type          ReportType
+  summary       String     @db.Text
+  metricsJson   String     @db.Text
+  fileSize      String     @default("2.4 MB")
+  generatedDate DateTime   @default(now())
+
+  @@index([userId])
+  @@index([type])
+  @@map("reports")
+}
+
+// ==========================================
+// 10. BudgetConfig Model (Spending alerts & thresholds)
+// ==========================================
+
+model BudgetConfig {
+  id                      String   @id @default(uuid())
+  name                    String   @default("Monthly Cloud Spending Budget")
+  monthlyThreshold        Float    @default(50000.0)
+  warningThresholdPercent Float    @default(80.0) // Alert at 80%
+  criticalThresholdPercent Float   @default(95.0) // Alert at 95%
+  status                  String   @default("NORMAL") // NORMAL, WARNING, CRITICAL, EXCEEDED
+  notifyEmail             Boolean  @default(true)
+  lastCheckedAt           DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@map("budget_configs")
+}

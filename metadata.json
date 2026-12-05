@@ -1,0 +1,6 @@
+{
+  "name": "CloudOptimize - Cloud VM Optimization & Management Platform",
+  "description": "Enterprise cloud VM monitoring, cost optimization, rightsizing, financial analytics, and resource management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

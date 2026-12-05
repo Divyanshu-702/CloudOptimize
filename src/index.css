@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Replace blue-tinted AI-slop slate scale with disciplined neutral charcoal */
+  --color-slate-950: #0b0c0f;
+  --color-slate-900: #121419;
+  --color-slate-800: #222630;
+  --color-slate-700: #323746;
+  --color-slate-600: #4c5366;
+  --color-slate-500: #6b7280;
+  --color-slate-400: #939aa8;
+  --color-slate-300: #c7ccd6;
+  --color-slate-200: #e5e8ee;
+  --color-slate-100: #f3f5f8;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #0b0c0f;
+    color: #f3f5f8;
+  }
+}
+
+/* Subtle engineering scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #272b36;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #383e4d;
+}
+
+/* Auth Page Subtle Motion & Transitions */
+@keyframes authFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes authSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes authFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes authFloatReverse {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(7px);
+  }
+}
+
+.animate-auth-fade-in {
+  animation: authFadeIn 180ms ease-out both;
+}
+
+.animate-auth-slide-up {
+  animation: authSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-auth-float-slow {
+  animation: authFloatSlow 9s ease-in-out infinite;
+}
+
+.animate-auth-float-reverse {
+  animation: authFloatReverse 11s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-auth-fade-in,
+  .animate-auth-slide-up,
+  .animate-auth-float-slow,
+  .animate-auth-float-reverse {
+    animation: none !important;
+  }
+}
+
+/* Global Light Mode Overrides when theme="light" */
+html.light,
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+html.light body,
+html[data-theme="light"] body {
+  background-color: #f6f7f9 !important;
+  color: #111318 !important;
+}
+
+html.light ::-webkit-scrollbar-thumb,
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #cbd2dd;
+}
+
+/* App Background & Viewport Container */
+html.light .bg-slate-950,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/70,
+html.light .bg-slate-950\/75,
+html.light .bg-slate-950\/80,
+html[data-theme="light"] .bg-slate-950 {
+  background-color: #f6f7f9 !important;
+}
+
+/* Card, Modal, Sidebar, Header Panels */
+html.light .bg-slate-900,
+html.light .bg-slate-900\/75,
+html.light .bg-slate-900\/90,
+html.light .bg-slate-900\/95,
+html[data-theme="light"] .bg-slate-900 {
+  background-color: #ffffff !important;
+}
+
+/* Input Fields */
+html.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
+html.light select,
+html.light textarea,
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background-color: #ffffff !important;
+  color: #111318 !important;
+  border-color: #d4d9e2 !important;
+}
+
+html.light input.bg-transparent,
+html[data-theme="light"] input.bg-transparent {
+  color: #111318 !important;
+}
+
+html.light input::placeholder,
+html[data-theme="light"] input::placeholder {
+  color: #8c95a6 !important;
+}
+
+/* Borders */
+html.light .border-slate-800,
+html.light .border-slate-900,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80,
+html.light .border-slate-800\/60,
+html.light .border-slate-700,
+html.light .border-slate-700\/80,
+html[data-theme="light"] .border-slate-800,
+html[data-theme="light"] .border-slate-900 {
+  border-color: #e2e5ec !important;
+}
+
+/* Typography Text Overrides */
+html.light .text-white,
+html.light .text-slate-100,
+html.light .text-slate-200,
+html[data-theme="light"] .text-white,
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-200 {
+  color: #111318 !important;
+}
+
+/* Preserve white text on solid accent buttons and checked checkboxes in light mode */
+html.light .bg-blue-600.text-white,
+html.light .bg-blue-600 .text-white,
+html.light .peer:checked + span .text-white,
+html.light .bg-emerald-600.text-white,
+html.light .bg-rose-600.text-white,
+html.light .bg-red-600.text-white {
+  color: #ffffff !important;
+}
+
+html.light .text-slate-300,
+html.light .text-slate-400,
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-slate-400 {
+  color: #4b5563 !important;
+}
+
+html.light .text-slate-500,
+html[data-theme="light"] .text-slate-500 {
+  color: #6b7280 !important;
+}
+
+/* Keep the dark obsidian left split panel crisp even when light mode is active */
+html.light .auth-dark-panel .text-white,
+html.light .auth-dark-panel .text-slate-100 {
+  color: #ffffff !important;
+}
+
+html.light .auth-dark-panel .text-slate-300 {
+  color: #c7ccd6 !important;
+}
+
+html.light .auth-dark-panel .text-slate-400 {
+  color: #939aa8 !important;
+}
+
+html.light .auth-dark-panel .text-slate-500 {
+  color: #6b7280 !important;
+}
+
+/* Subtle background fills */
+html.light .bg-slate-800,
+html.light .bg-slate-800\/80,
+html.light .bg-slate-800\/60,
+html.light .bg-slate-800\/40,
+html[data-theme="light"] .bg-slate-800 {
+  background-color: #eef0f4 !important;
+}
+
+html.light .hover\:bg-slate-800:hover,
+html.light .hover\:bg-slate-800\/60:hover,
+html.light .hover\:bg-slate-800\/40:hover,
+html[data-theme="light"] .hover\:bg-slate-800:hover {
+  background-color: #e5e8ef !important;
+}
+
+/* Table styling */
+html.light thead,
+html[data-theme="light"] thead {
+  background-color: #f8f9fb !important;
+  color: #4b5563 !important;
+}
+
+html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
+html.light .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]),
+html[data-theme="light"] .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e5e8ef !important;
+}
+
+/* Recharts Tooltips in Light Mode */
+html.light .recharts-default-tooltip,
+html[data-theme="light"] .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: #e2e5ec !important;
+  color: #111318 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
